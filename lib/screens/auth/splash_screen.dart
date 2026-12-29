@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:widget_flutter/providers/auth_provider.dart';
 import 'package:widget_flutter/routes/app_route.dart';
-import 'package:widget_flutter/screens/auth/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -22,13 +21,13 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _initializeApp() async {
     try {
       await Future.delayed(const Duration(seconds: 2));
+      if (!mounted) return;
       final authProvider = context.read<AuthProvider>();
       await authProvider.initPrefs();
       if (!mounted) return;
       final token = authProvider.token;
-      print('Splash screen token check: $token');
       if (token != null && token.isNotEmpty) {
-        print('Navigating to main-nav');
+        debugPrint('Navigating to main-nav');
         final role = authProvider.user?.role;
         if (role == 'merchant') {
           context.go(AppRoute.merchantNav);
@@ -36,13 +35,13 @@ class _SplashScreenState extends State<SplashScreen> {
           context.go(AppRoute.mianNav);
         }
       } else {
-        print('Navigating to login');
-        context.go(AppRoute.login);
+        debugPrint('No saved session; opening the app in browse mode');
+        context.go(AppRoute.mianNav);
       }
     } catch (e) {
-      print('Splash screen error: $e');
+      debugPrint('Splash screen error: $e');
       if (!mounted) return;
-      context.go(AppRoute.login);
+      context.go(AppRoute.mianNav);
     }
   }
 

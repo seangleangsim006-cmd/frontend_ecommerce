@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:widget_flutter/core/constants/app_colors.dart';
 import 'package:widget_flutter/providers/auth_provider.dart';
+import 'package:widget_flutter/providers/cart_provider.dart';
 import 'package:widget_flutter/routes/app_route.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -18,14 +19,52 @@ class ProfileScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text(
           "My Profile",
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),
       body: user == null
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.person_outline_rounded,
+                      size: 64,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Sign in to your account',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'You can browse food without signing in. Sign in when you are ready to order.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () => context.push(AppRoute.login),
+                        child: const Text('Log in'),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push(AppRoute.register),
+                      child: const Text('Create account'),
+                    ),
+                  ],
+                ),
+              ),
+            )
           : SingleChildScrollView(
               child: Column(
                 children: [
@@ -51,7 +90,8 @@ class ProfileScreen extends StatelessWidget {
                             ),
                           ),
                           child: ClipOval(
-                            child: user.avatar != null && user.avatar!.isNotEmpty
+                            child:
+                                user.avatar != null && user.avatar!.isNotEmpty
                                 ? Image.network(
                                     user.avatar!,
                                     fit: BoxFit.cover,
@@ -70,7 +110,6 @@ class ProfileScreen extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-
                       ],
                     ),
                   ),
@@ -80,7 +119,10 @@ class ProfileScreen extends StatelessWidget {
                   // Stats
                   Container(
                     margin: const EdgeInsets.symmetric(horizontal: 16),
-                    padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 20,
+                      horizontal: 16,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
@@ -106,50 +148,51 @@ class ProfileScreen extends StatelessWidget {
 
                   const SizedBox(height: 16),
 
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Material(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Column(
-                      children: [
-                        _tile(
-                          icon: Icons.shopping_bag_outlined,
-                          title: "My Orders",
-                          onTap: () => context.push(AppRoute.orders),
-                        ),
-                        _tile(
-                          icon: Icons.location_on_outlined,
-                          title: "Delivery Address",
-                          onTap: () => context.push(AppRoute.addresses),
-                        ),
-                        _tile(
-                          icon: Icons.favorite_border,
-                          title: "Favorites",
-                          onTap: () => context.push(AppRoute.favorites),
-                        ),
-                        _tile(
-                          icon: Icons.payment,
-                          title: "Payment Methods",
-                          onTap: () => context.push(AppRoute.payments),
-                        ),
-                        _tile(
-                          icon: Icons.notifications_none,
-                          title: "Notifications",
-                          onTap: () => context.push(AppRoute.notifications),
-                        ),
-                        _tile(
-                          icon: Icons.help_outline,
-                          title: "Help Center",
-                          onTap: () => context.push(AppRoute.help),
-                        ),
-                        _tile(
-                          icon: Icons.info_outline,
-                          title: "About App",
-                          onTap: () => context.push(AppRoute.about),
-                        ),
-                      ],
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          _tile(
+                            icon: Icons.shopping_bag_outlined,
+                            title: "My Orders",
+                            onTap: () => context.push(AppRoute.orders),
+                          ),
+                          _tile(
+                            icon: Icons.location_on_outlined,
+                            title: "Delivery Address",
+                            onTap: () => context.push(AppRoute.addresses),
+                          ),
+                          _tile(
+                            icon: Icons.favorite_border,
+                            title: "Favorites",
+                            onTap: () => context.push(AppRoute.favorites),
+                          ),
+                          _tile(
+                            icon: Icons.payment,
+                            title: "Payment Methods",
+                            onTap: () => context.push(AppRoute.payments),
+                          ),
+                          _tile(
+                            icon: Icons.notifications_none,
+                            title: "Notifications",
+                            onTap: () => context.push(AppRoute.notifications),
+                          ),
+                          _tile(
+                            icon: Icons.help_outline,
+                            title: "Help Center",
+                            onTap: () => context.push(AppRoute.help),
+                          ),
+                          _tile(
+                            icon: Icons.info_outline,
+                            title: "About App",
+                            onTap: () => context.push(AppRoute.about),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
 
@@ -162,9 +205,8 @@ class ProfileScreen extends StatelessWidget {
                       child: ElevatedButton.icon(
                         onPressed: () async {
                           await context.read<AuthProvider>().logout();
-                          if (context.mounted) {
-                            context.go(AppRoute.login);
-                          }
+                          if (!context.mounted) return;
+                          context.read<CartProvider>().clear();
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,
@@ -251,10 +293,7 @@ class _ProfileStat extends StatelessWidget {
   final String value;
   final String title;
 
-  const _ProfileStat({
-    required this.value,
-    required this.title,
-  });
+  const _ProfileStat({required this.value, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -271,10 +310,7 @@ class _ProfileStat extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           title,
-          style: TextStyle(
-            color: Colors.grey.shade600,
-            fontSize: 13,
-          ),
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
         ),
       ],
     );

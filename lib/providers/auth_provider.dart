@@ -39,7 +39,7 @@ class AuthProvider extends ChangeNotifier {
         name: user.name,
         email: user.email,
         token: _user?.token ?? token,
-        role: user.role,
+        role: user.role ?? _user?.role,
         avatar: user.avatar,
       );
       if (_user?.role == 'merchant') {
@@ -64,7 +64,7 @@ class AuthProvider extends ChangeNotifier {
   String? get token => _user?.token;
 
   Future<void> _saveToken(String? token) async {
-    if (_prefs == null) await initPrefs();
+    _prefs ??= await SharedPreferences.getInstance();
     if (token != null) {
       await _prefs?.setString('auth_token', token);
     } else {
@@ -187,6 +187,8 @@ class AuthProvider extends ChangeNotifier {
     String? phone,
     required String password,
   }) async {
+    if (_loading) return;
+
     _loading = true;
     _user = null;
     notifyListeners();
@@ -197,19 +199,9 @@ class AuthProvider extends ChangeNotifier {
         phone: phone,
         password: password,
       );
-      print('Login success, token: ${_user?.token}');
-      await _saveToken(_user?.token);
-      if (_user?.token != null) {
-        await _loadUserProfile(_user!.token!);
-        if (_user?.role == 'merchant') {
-          try {
-            await PushNotificationService.initialize(_user!.token!);
-          } catch (e) {
-            print('Push notification setup error: $e');
-          }
-        }
-      }
-      print('Token saved');
+      final token = _user!.token!;
+      await _saveToken(token);
+      await _loadUserProfile(token);
     } catch (e) {
       _user = null;
       _message = e.toString();

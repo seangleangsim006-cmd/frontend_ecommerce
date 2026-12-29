@@ -354,7 +354,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         const SizedBox(height: 26),
         AppButton(
-          text: 'Continue to profile',
+          text: 'Register',
           isLoading: false,
           onPressed: isLoading ? null : () async => _continueToProfile(),
         ),

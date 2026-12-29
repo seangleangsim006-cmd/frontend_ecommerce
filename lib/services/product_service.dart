@@ -68,6 +68,7 @@ class ProductService {
     throw Exception('Failed to load products: ${response.statusCode}');
   }
   }
+
   static Future<Map<String, dynamic>> placeOrder({
     required int restaurantId,
     required List<Map<String, dynamic>> items,
@@ -87,7 +88,9 @@ class ProductService {
     );
     try {
       final Map<String, dynamic> body = jsonDecode(response.body);
-      if (response.statusCode == 201 && body['success'] == true) {
+      if (response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          body['success'] != false) {
         return body;
       } else {
         throw Exception(body['message'] ?? 'Failed to place order');
@@ -100,10 +103,7 @@ class ProductService {
   static Future<List<CustomerOrder>> fetchCustomerOrders(String token) async {
     final response = await http.get(
       Uri.parse("${ApiUrl.baseUrl}/customer/orders"),
-      headers: {
-        "Accept": "application/json",
-        "Authorization": "Bearer $token",
-      },
+      headers: {"Accept": "application/json", "Authorization": "Bearer $token"},
     );
 
     if (response.statusCode == 200) {
@@ -122,10 +122,7 @@ class ProductService {
   static Future<List<CustomerOrder>> fetchCustomerOrderHistory(String token) async {
     final response = await http.get(
       Uri.parse('${ApiUrl.baseUrl}/customer/orders/history'),
-      headers: {
-        'Accept': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
+      headers: {'Accept': 'application/json', 'Authorization': 'Bearer $token'},
     );
 
     if (response.statusCode == 200) {

@@ -25,13 +25,20 @@ class User {
     final user = data['user'] is Map<String, dynamic>
       ? data['user'] as Map<String, dynamic>
       : data;
+    final token =
+        json['token'] ??
+        json['access_token'] ??
+        data['token'] ??
+        data['access_token'] ??
+        user['token'] ??
+        user['access_token'];
     return User(
       id: user['id'] ?? json['id'],
       name: user['name'] ?? json['name'],
       email: user['email'] ?? json['email'],
       phone: user['phone'] ?? json['phone'],
       password: user['password'] ?? json['password'],
-      token: json['token'] ?? data['token'],
+      token: token is String ? token : null,
       role: user['role'] ?? json['role'],
       avatar:
           user['avatar'] ??

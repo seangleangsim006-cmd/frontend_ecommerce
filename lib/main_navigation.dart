@@ -38,10 +38,12 @@ class _MainNavigationScreenState
     super.initState();
     _orderProvider = context.read<CustomerOrderProvider>();
     _auth = context.read<AuthProvider>();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _orderProvider.fetchOrders(_auth);
-      _orderProvider.startPolling(_auth);
-    });
+    if (_auth.token != null && _auth.token!.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _orderProvider.fetchOrders(_auth);
+        _orderProvider.startPolling(_auth);
+      });
+    }
   }
 
   @override

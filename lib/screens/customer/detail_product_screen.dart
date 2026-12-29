@@ -1,11 +1,12 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:widget_flutter/core/constants/app_colors.dart';
 import 'package:widget_flutter/core/widgets/app_button.dart';
+import 'package:widget_flutter/widgets/cached_image.dart';
 import 'package:widget_flutter/models/order.dart';
 import 'package:widget_flutter/models/product.dart';
+import 'package:widget_flutter/providers/auth_provider.dart';
 import 'package:widget_flutter/providers/cart_provider.dart';
 import 'package:widget_flutter/routes/app_route.dart';
 
@@ -58,10 +59,10 @@ class _DetailProductScreenState extends State<DetailProductScreen> {
                       height: 350,
                       child: Hero(
                         tag: 'product-image-${widget.pro.id}',
-                        child: CachedNetworkImage(
-                          imageUrl: widget.pro.image,
-                           fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
+                        child: CachedImage(
+                          widget.pro.image,
+                          fit: BoxFit.cover,
+                          placeholder: Container(
                             color: Colors.grey.shade200,
                             child: const Center(
                               child: CircularProgressIndicator(
@@ -70,7 +71,7 @@ class _DetailProductScreenState extends State<DetailProductScreen> {
                               ),
                             ),
                           ),
-                          errorWidget: (context, url, error) => Container(
+                          errorWidget: Container(
                             color: Colors.grey.shade200,
                             child: Icon(
                               Icons.broken_image_rounded,
@@ -300,9 +301,7 @@ class _DetailProductScreenState extends State<DetailProductScreen> {
       decoration: BoxDecoration(
         color: const Color(0xFFFFF7F1),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -415,7 +414,7 @@ class _DetailProductScreenState extends State<DetailProductScreen> {
               child: SizedBox(
                 height: 52,
                 child: AppButton(
-                  text: 'Add $qty to cart',
+                  text: 'Add to cart',
                   icon: Icons.shopping_cart_outlined,
                   onPressed: () => _addToCart(context),
                 ),
@@ -428,6 +427,123 @@ class _DetailProductScreenState extends State<DetailProductScreen> {
   }
 
   Future<void> _addToCart(BuildContext context) async {
+    final token = context.read<AuthProvider>().token;
+    if (token == null || token.isEmpty) {
+      final action = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: const Color(0xFFFFFBF8),
+          surfaceTintColor: Colors.transparent,
+          scrollable: true,
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 24,
+            vertical: 24,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 112,
+                height: 112,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFEBDD),
+                  borderRadius: BorderRadius.circular(32),
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: Center(
+                  child: Image.asset(
+                    'assets/logo/my_logo.png',
+                    width: 84,
+                    height: 84,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Your next meal is one tap away',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF29231F),
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'You can browse all food without an account. Log in or create an account to add items to your cart.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.brown.shade500,
+                  fontSize: 14,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(dialogContext, 'login'),
+                  child: const Text(
+                    'Log in',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.primary),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () => Navigator.pop(dialogContext, 'register'),
+                  child: const Text(
+                    'Create account',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.brown.shade400,
+                ),
+                child: const Text('Maybe later'),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      if (!context.mounted) return;
+      if (action == 'login') {
+        context.push(AppRoute.login);
+      } else if (action == 'register') {
+        context.push(AppRoute.register);
+      }
+      return;
+    }
+
     context.read<CartProvider>().addToCart(
       Order(
         id: widget.pro.id,
@@ -481,10 +597,10 @@ class _DetailProductScreenState extends State<DetailProductScreen> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: CachedNetworkImage(
-                        imageUrl: widget.pro.image,
+                      child: CachedImage(
+                        widget.pro.image,
                         fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => Container(
+                        errorWidget: Container(
                           color: const Color(0xFFFFF1E6),
                           child: const Icon(
                             Icons.fastfood_rounded,

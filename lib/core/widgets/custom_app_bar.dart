@@ -211,7 +211,12 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
             children: [
               Row(
                 children: [
-                  _buildProfileAvatar(displayName),
+                  Image.asset(
+                    'assets/logo/my_logo.png',
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.contain,
+                  ),
                   const SizedBox(width: 11),
                   Expanded(
                     child: Column(
@@ -253,53 +258,6 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileAvatar(String displayName) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.primary, width: 2),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFE2C7), Color(0xFFFFF3E7)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: ClipOval(
-        child: profileImageUrl != null && profileImageUrl!.isNotEmpty
-            ? Image.network(
-                profileImageUrl!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) =>
-                    _buildInitials(displayName),
-              )
-            : _buildInitials(displayName),
-      ),
-    );
-  }
-
-  Widget _buildInitials(String name) {
-    final initials = name
-        .split(' ')
-        .where((part) => part.isNotEmpty)
-        .take(2)
-        .map((part) => part[0])
-        .join()
-        .toUpperCase();
-
-    return Center(
-      child: Text(
-        initials.isEmpty ? 'U' : initials,
-        style: const TextStyle(
-          color: AppColors.primary,
-          fontSize: 14,
-          fontWeight: FontWeight.w800,
         ),
       ),
     );
@@ -365,10 +323,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
         .trim()
         .split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
-        .map(
-          (part) => part[0].toUpperCase() + part.substring(1).toLowerCase(),
-        )
+        .map((part) => part[0].toUpperCase() + part.substring(1).toLowerCase())
         .join(' ');
   }
-
 }

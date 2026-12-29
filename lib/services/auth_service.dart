@@ -73,7 +73,14 @@ class AuthService {
       },
       body: jsonEncode(body),
     );
-    return _parseAuthResponse(response, 'Login');
+    final user = _parseAuthResponse(response, 'Login');
+    if (user.token == null || user.token!.trim().isEmpty) {
+      throw Exception(
+        'Login succeeded but the response did not include a token '
+        '(expected "token" or "access_token").',
+      );
+    }
+    return user;
   }
 
   static Future<String> forgotPassword({required String email}) async {
@@ -127,6 +134,19 @@ class AuthService {
   static User _parseAuthResponse(http.Response response, String action) {
     final decoded = _decodeResponse(response.body);
     if (response.statusCode == 200 || response.statusCode == 201) {
+      if (decoded['success'] == false) {
+        final message = decoded['message']?.toString() ?? '$action failed';
+        final errors = decoded['error'];
+        if (errors is Map) {
+          final details = errors.entries
+              .map((entry) => '${entry.key}: ${entry.value}')
+              .join('; ');
+          throw Exception(
+            '$action failed: $message${details.isEmpty ? '' : ' ($details)'}',
+          );
+        }
+        throw Exception('$action failed: $message');
+      }
       return User.fromJson(decoded);
     }
     throw Exception('$action failed: ${decoded['message'] ?? response.body}');

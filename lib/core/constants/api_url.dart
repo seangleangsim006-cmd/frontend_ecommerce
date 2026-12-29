@@ -1,16 +1,35 @@
-class ApiUrl{
-  static String baseUrl = "http://10.0.2.2:8000/api";
-  static String storageBase = "http://10.0.2.2:8000/storage";
+class ApiUrl {
+  static String baseUrl = "https://backend-ecommerce-1-r2xw.onrender.com/api";
+  static String storageBase =
+      "https://backend-ecommerce-1-r2xw.onrender.com/storage";
 
   static String imageUrl(String? path) {
-    if (path == null || path.isEmpty) return '';
-    if (path.startsWith('http')) {
-      final uri = Uri.parse(path);
-      if (uri.host == 'localhost' || uri.host == '127.0.0.1') {
-        return uri.replace(host: '10.0.2.2').toString();
+    final value = path?.trim() ?? '';
+    if (value.isEmpty) return '';
+
+    final uri = Uri.tryParse(value);
+    if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
+      if (uri.host == 'localhost' ||
+          uri.host == '127.0.0.1' ||
+          uri.host == '0.0.0.0') {
+        final storageUri = Uri.parse(storageBase);
+        return uri
+            .replace(
+              scheme: storageUri.scheme,
+              host: storageUri.host,
+              port: storageUri.port,
+            )
+            .toString();
       }
-      return path;
+      return uri.toString();
     }
-    return '$storageBase/$path';
+
+    var relativePath = value.replaceAll('\\', '/');
+    relativePath = relativePath.replaceFirst(RegExp(r'^/+'), '');
+    if (relativePath.startsWith('storage/')) {
+      relativePath = relativePath.substring('storage/'.length);
+    }
+
+    return '$storageBase/$relativePath';
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:http/http.dart' as http;
 import 'package:widget_flutter/core/constants/api_url.dart';
 import 'package:widget_flutter/models/khqr_payment.dart';
@@ -55,10 +56,10 @@ class PaymentService {
   }
 
   static Map<String, String> _headers(String token) => {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      };
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
 
   static KhqrPayment _parsePaymentResponse(
     http.Response response,
@@ -74,7 +75,7 @@ class PaymentService {
       throw PaymentServiceException(
         response.statusCode,
         '$fallbackMessage: server returned HTTP ${response.statusCode}: '
-            '${response.body}',
+        '${response.body}',
       );
     }
 
@@ -85,13 +86,16 @@ class PaymentService {
         data is Map<String, dynamic>) {
       return KhqrPayment.fromJson(data);
     }
-    final message = body['message']?.toString() ??
-      body['error']?.toString() ??
-      body['exception']?.toString();
+    final message =
+        body['message']?.toString() ??
+        body['error']?.toString() ??
+        body['exception']?.toString();
+    final error = body['error']?.toString();
     throw PaymentServiceException(
       response.statusCode,
       '$fallbackMessage: HTTP ${response.statusCode}'
-          '${message == null || message.isEmpty ? '' : ' - $message'}',
+      '${message == null || message.isEmpty ? '' : ' - $message'}'
+      '${!kDebugMode || error == null || error.isEmpty || error == message ? '' : ' ($error)'}',
     );
   }
 }

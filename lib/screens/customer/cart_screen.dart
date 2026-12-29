@@ -22,9 +22,13 @@ class _CartScreenState extends State<CartScreen> {
     final addressProvider = context.read<AddressProvider>();
     final token = context.read<AuthProvider>().token;
 
+    if (token == null || token.isEmpty) {
+      context.push(AppRoute.login);
+      return;
+    }
+
     if (addressProvider.selectedAddress == null &&
         addressProvider.addresses.isEmpty &&
-        token != null &&
         token.isNotEmpty) {
       await addressProvider.loadAddresses(token);
       if (!mounted) return;

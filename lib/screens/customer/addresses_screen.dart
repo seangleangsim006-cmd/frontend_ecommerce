@@ -25,7 +25,11 @@ class _AddressesScreenState extends State<AddressesScreen> {
     final token = context.read<AuthProvider>().token;
     if (token != null && token.isNotEmpty && token != _loadedToken) {
       _loadedToken = token;
-      context.read<AddressProvider>().loadAddresses(token);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _loadedToken == token) {
+          context.read<AddressProvider>().loadAddresses(token);
+        }
+      });
     }
   }
 
@@ -65,21 +69,23 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
     try {
       await context.read<AddressProvider>().addAddress(
-            token,
-            Address(
-              id: 0,
-              label: label,
-              recipientName: contact.$1,
-              phone: contact.$2,
-              address: addressText,
-              lat: latitude,
-              lng: longitude,
-            ),
-          );
+        token,
+        Address(
+          id: 0,
+          label: label,
+          recipientName: context.read<AuthProvider>().user?.name ?? '',
+          phone: contact,
+          address: addressText,
+          lat: latitude,
+          lng: longitude,
+        ),
+      );
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', '')),
+          ),
         );
       }
       return;
@@ -128,16 +134,16 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 icon: Icons.edit_location_alt_outlined,
                 title: 'Enter address manually',
                 subtitle: 'Type a street, building, or landmark',
-                onTap: () => Navigator.of(sheetContext)
-                    .pop(_AddressInputMethod.text),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_AddressInputMethod.text),
               ),
               const SizedBox(height: 10),
               _AddressInputOption(
                 icon: Icons.map_outlined,
                 title: 'Choose on Google Maps',
                 subtitle: 'Pin the exact delivery location',
-                onTap: () => Navigator.of(sheetContext)
-                    .pop(_AddressInputMethod.map),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(_AddressInputMethod.map),
               ),
             ],
           ),
@@ -278,132 +284,21 @@ class _AddressesScreenState extends State<AddressesScreen> {
   }
 
   String? _requiredAddressField(String? value) {
-    return value == null || value.trim().isEmpty ? 'This field is required' : null;
+    return value == null || value.trim().isEmpty
+        ? 'This field is required'
+        : null;
   }
 
-  Future<(String, String)?> _requestContact(
+  Future<String?> _requestContact(
     BuildContext context,
     String addressText,
     String label,
-  ) async {
-    final nameController = TextEditingController();
-    final phoneController = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    final result = await showDialog<(String, String)>(
+  ) {
+    return showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-        contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        title: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.location_on_rounded, color: AppColors.primary),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Text(
-                'Save this address',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Form(
-            key: formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Add delivery details for your $label address.',
-                  style: TextStyle(color: Colors.grey.shade600, height: 1.35),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7F0),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.pin_drop_outlined, size: 19, color: AppColors.primary),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          addressText,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13, height: 1.3),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: nameController,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: _dialogInputDecoration(
-                    label: 'Recipient name',
-                    icon: Icons.person_outline_rounded,
-                  ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter the recipient name'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: phoneController,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.done,
-                  decoration: _dialogInputDecoration(
-                    label: 'Phone number',
-                    icon: Icons.phone_outlined,
-                  ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Enter a phone number'
-                      : null,
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton.icon(
-            onPressed: () {
-              if (!formKey.currentState!.validate()) return;
-              Navigator.of(dialogContext).pop(
-                (nameController.text.trim(), phoneController.text.trim()),
-              );
-            },
-            icon: const Icon(Icons.check_rounded, size: 18),
-            label: const Text('Save address'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-            ),
-          ),
-        ],
-      ),
+      builder: (_) =>
+          _AddressContactDialog(addressText: addressText, label: label),
     );
-    return result;
   }
 
   InputDecoration _dialogInputDecoration({
@@ -444,7 +339,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
       ),
-        body: addressProvider.loading
+      body: addressProvider.loading
           ? const Center(child: CircularProgressIndicator())
           : addressProvider.addresses.isEmpty
           ? _EmptyAddresses(onAdd: () => _addAddress(context))
@@ -473,7 +368,14 @@ class _AddressesScreenState extends State<AddressesScreen> {
                         } catch (error) {
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+                              SnackBar(
+                                content: Text(
+                                  error.toString().replaceFirst(
+                                    'Exception: ',
+                                    '',
+                                  ),
+                                ),
+                              ),
                             );
                           }
                           return;
@@ -491,7 +393,14 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       } catch (error) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+                            SnackBar(
+                              content: Text(
+                                error.toString().replaceFirst(
+                                  'Exception: ',
+                                  '',
+                                ),
+                              ),
+                            ),
                           );
                         }
                       }
@@ -514,6 +423,154 @@ class _AddressesScreenState extends State<AddressesScreen> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _AddressContactDialog extends StatefulWidget {
+  final String addressText;
+  final String label;
+
+  const _AddressContactDialog({required this.addressText, required this.label});
+
+  @override
+  State<_AddressContactDialog> createState() => _AddressContactDialogState();
+}
+
+class _AddressContactDialogState extends State<_AddressContactDialog> {
+  final _phoneController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+      contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      title: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.location_on_rounded,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Save this address',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Add delivery details for your ${widget.label} address.',
+                style: TextStyle(color: Colors.grey.shade600, height: 1.35),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7F0),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.pin_drop_outlined,
+                      size: 19,
+                      color: AppColors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        widget.addressText,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, height: 1.3),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: 'Phone number',
+                  prefixIcon: const Icon(
+                    Icons.phone_outlined,
+                    color: AppColors.primary,
+                  ),
+                  filled: true,
+                  fillColor: const Color(0xFFFFFBF8),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFEADFD7)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Color(0xFFEADFD7)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.5,
+                    ),
+                  ),
+                ),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter a phone number'
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed: () {
+            if (!_formKey.currentState!.validate()) return;
+            Navigator.of(context).pop(_phoneController.text.trim());
+          },
+          icon: const Icon(Icons.check_rounded, size: 18),
+          label: const Text('Save address'),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -621,7 +678,10 @@ class _AddressTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (selected)
-              const Icon(Icons.check_circle_rounded, color: AppColors.secondary),
+              const Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.secondary,
+              ),
             IconButton(
               onPressed: onDelete,
               icon: Icon(Icons.delete_outline, color: Colors.grey.shade500),
@@ -692,7 +752,10 @@ class _AddressInputOption extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade600,
+                      ),
                     ),
                   ],
                 ),

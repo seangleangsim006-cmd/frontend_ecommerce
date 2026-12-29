@@ -34,6 +34,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final cartProvider = context.read<CartProvider>();
     final authProvider = context.read<AuthProvider>();
     if (cartProvider.cartItem.isEmpty) return;
+    if (authProvider.token == null || authProvider.token!.isEmpty) {
+      context.push(AppRoute.login);
+      return;
+    }
     if (selectedPayment == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select a payment method')),
@@ -41,6 +45,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
+    final paymentMethod = selectedPayment!;
     setState(() => isPlacingOrder = true);
 
     try {
@@ -60,7 +65,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
 
       final orderId = _orderIdFromResponse(orderResponse);
-      if (selectedPayment == 0) {
+      if (paymentMethod == 0) {
         final payment = await PaymentService.createKhqr(
           orderId: orderId,
           token: authProvider.token ?? '',
@@ -285,7 +290,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       label: '$name payment method',
       child: GestureDetector(
         onTap: () {
-          setState(() => selectedPayment = value);
+          if (!isPlacingOrder) {
+            setState(() => selectedPayment = value);
+          }
         },
         child: Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -342,11 +349,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               Radio<int>(
                 value: value,
                 groupValue: selectedPayment,
-                onChanged: (nextValue) {
-                  if (nextValue != null) {
-                    setState(() => selectedPayment = nextValue);
-                  }
-                },
+                onChanged: isPlacingOrder
+                    ? null
+                    : (nextValue) {
+                        if (nextValue != null) {
+                          setState(() => selectedPayment = nextValue);
+                        }
+                      },
                 activeColor: AppColors.primary,
               ),
             ],
@@ -642,13 +651,7 @@ class _KhqrPaymentDialogState extends State<_KhqrPaymentDialog> {
   @override
   void initState() {
     super.initState();
-    payment = widget.initialPayment;
-    if (payment.status.isNotEmpty && _isPaid) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Navigator.of(context).pop(true);
-      });
-      return;
-    }
+    payment = widget.initialPayment.copyWith(status: 'pending');
     _checkPayment();
     _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
       _checkPayment();

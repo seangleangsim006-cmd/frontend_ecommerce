@@ -27,6 +27,7 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
   final _nameController = TextEditingController();
   File? _pickedImage;
   final ImagePicker _picker = ImagePicker();
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -62,18 +63,19 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSaving || !_formKey.currentState!.validate()) return;
     final provider = context.read<MerchantProvider>();
     final name = _nameController.text.trim();
     final isEdit = widget.category != null;
 
     if (!isEdit && _pickedImage == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select an image')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select an image')));
       return;
     }
 
+    setState(() => _isSaving = true);
     try {
       if (!isEdit) {
         await provider.createCategory(
@@ -91,16 +93,20 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
         );
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Saved')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Saved')));
         context.pop();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
       }
     }
   }
@@ -142,25 +148,22 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
                             child: Image.file(_pickedImage!, fit: BoxFit.cover),
                           )
                         : currentImage.isNotEmpty
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(16),
-                                child: CachedImage(
-                                  currentImage,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            : Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.add_a_photo_outlined,
-                                    size: 40,
-                                    color: AppColors.primary,
-                                  ),
-                                  const SizedBox(height: 8),
-                                  const Text('Tap to select image'),
-                                ],
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: CachedImage(currentImage, fit: BoxFit.cover),
+                          )
+                        : Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.add_a_photo_outlined,
+                                size: 40,
+                                color: AppColors.primary,
                               ),
+                              const SizedBox(height: 8),
+                              const Text('Tap to select image'),
+                            ],
+                          ),
                   ),
                 ),
               ),
@@ -169,12 +172,11 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
                 AppTextField(
                   hintText: 'Category name',
                   controller: _nameController,
-                  validator: (v) =>
-                      v == null || v.isEmpty ? 'Required' : null,
+                  validator: (v) => v == null || v.isEmpty ? 'Required' : null,
                 ),
               ),
               const SizedBox(height: 12),
-              AppButton(text: 'Save', onPressed: () => _save()),
+              AppButton(text: 'Save', isLoading: _isSaving, onPressed: _save),
             ],
           ),
         ),
@@ -188,8 +190,10 @@ class _CategoryFormScreenState extends State<CategoryFormScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child:
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w500),
+          ),
         ),
         child,
         const SizedBox(height: 16),
